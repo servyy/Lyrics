@@ -113,9 +113,10 @@ window.SONG = {
   typos: true,
   colors: { accent: "#ff9f5a", cursor: "#ffb36b", keys: "110,90,255", glow: "255,150,70" },
   // the part of the song to show: 2:48 -> 3:23, fading in and out
-  window: { from: 168, to: 203, fadeIn: 2.5, fadeOut: 3 },
+  window: { from: 168, to: 203, fadeIn: 2.5, fadeOut: 2 },
   start: 168,
-  offset: -0.7,
+  watermark: [["kw", "class"], ["pu", " "], ["obj", "Servius"], ["pu", " { } "], ["cm", "// Servius.java"]],   // last line typed after the lyrics; [] or "" turns it off
+  offset: -0.7,               // seconds: negative = lyrics appear earlier, positive = later
   // lyrics come from lyrics.lrc next to this page, or from lrclib.net (needs internet)
   lrclib: { artist: "Adele", track: "Chasing Pavements" },
   kinds: {
