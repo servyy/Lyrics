@@ -17,12 +17,10 @@
   #screenGlow { position: absolute; left: 6vw; top: 6vh; width: 88vw; height: 82vh; border-radius: 30px;
     background: radial-gradient(ellipse at center, rgba(var(--glow), .16), transparent 70%); filter: blur(50px); }
 
-  /* the terminal window */
   #tilt { position: absolute; left: 10vw; top: 10vh; width: 80vw; height: 78vh; transform-origin: 34% 50%;
     background: rgba(10,12,18,.96); border: 1px solid #2a2f40; border-radius: 12px; overflow: hidden;
     box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 70px rgba(var(--glow), .14); }
 
-  /* title bar (the old status bar, moved to the top) */
   #status { position: absolute; left: 0; right: 0; top: 0; height: var(--bar); background: #181b27; border-bottom: 1px solid #262b3b;
     display: flex; gap: 26px; align-items: center; padding: 0 16px 0 88px; font-size: clamp(9px, 2.6vh, 12px); color: #8d94ab; z-index: 3; }
   #status::before { content: ""; position: absolute; left: 18px; top: 50%; margin-top: -6px; width: 12px; height: 12px; border-radius: 50%;
@@ -34,7 +32,6 @@
   .hb.dead { color: #555; animation: none; }
   @keyframes beat { 0% { transform: scale(1.6); text-shadow: 0 0 10px #ff6b8e; } 100% { transform: scale(1); } }
 
-  /* unused editor chrome from the engine stays hidden */
   #tabs, #mini, #kbWrap { display: none; }
 
   #editor { position: absolute; left: 0; top: var(--bar); right: 0; bottom: 0; font-size: clamp(12px, 4.4vh, 26px); transition: opacity .6s; }
@@ -52,7 +49,6 @@
   .cursor.dead { background: #666; box-shadow: none; }
   @keyframes blink { 50% { opacity: 0; } }
 
-  /* glowing words (soft) and aching words (gentle red pulse) */
   .gl { text-shadow: 0 0 12px rgba(var(--gw), .95), 0 0 28px rgba(var(--gw), .55); animation: glowp 2.6s ease-in-out infinite; }
   .gl > span { color: rgb(var(--gw)) !important; font-weight: 700; }
   @keyframes glowp { 50% { filter: brightness(1.45); } }
@@ -61,7 +57,6 @@
   @keyframes ache { 50% { filter: brightness(1.5); text-shadow: 0 0 18px rgba(255,60,40,1); } }
   .line.hit { animation: none; }
 
-  /* autocomplete */
   .ac { position: absolute; top: 44px; background: #181b26; border: 1px solid #2c3142; border-radius: 4px; font-size: 14px; z-index: 5; width: 230px; box-shadow: 0 8px 24px rgba(0,0,0,.5); line-height: 24px; }
   .ac .it { display: flex; gap: 10px; padding: 0 10px; color: #aab; }
   .ac .it.sel { background: #2a2f45; color: #fff; }
@@ -71,7 +66,6 @@
   #glare { position: absolute; left: 10vw; top: 10vh; width: 80vw; height: 78vh; pointer-events: none; border-radius: 12px;
     background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.04) 48%, transparent 60%); }
 
-  /* lens + atmosphere */
   #dust { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
   #flash { position: fixed; inset: 0; background: rgb(var(--fc)); mix-blend-mode: screen; opacity: 0; pointer-events: none; z-index: 21; }
   #dim { position: fixed; inset: 0; background: #000; opacity: 1; pointer-events: none; z-index: 22; }
@@ -83,7 +77,6 @@
   #hint { display: none; position: fixed; left: 50%; top: 45%; transform: translateX(-50%); z-index: 30; text-align: center; color: #8d94ab; line-height: 1.8; }
   #drop { position: fixed; left: 50%; bottom: 3vh; transform: translateX(-50%); z-index: 30; color: #5d6479; font-size: 12px; }
 
-  /* phones: lighter effects, no keyboard hints, ask for landscape */
   #rotate { display: none; position: fixed; inset: 0; z-index: 100; background: #04050a; color: #8d94ab; font: 16px/1.8 monospace;
     align-items: center; justify-content: center; text-align: center; flex-direction: column; }
   #rotate b { font-size: 54px; display: block; color: #ff9f5a; animation: spin 2.4s ease-in-out infinite; }
@@ -105,25 +98,23 @@
 window.SONG = {
   title: "Adele",
   file: "~/adele",
-  // the song: save your mp3 in this folder with this exact name, then press ▶ start.
-  // (or just drag any mp3 onto the page). The picture and the volume fade in and out together.
+  
   audioFile: "Adele.mp3",
-  hold: true,                 // wait on a dark screen until you press start
-  shake: 0.2,                 // soft camera movement (0 = none, 1 = the old strong version)
+  hold: true,                 
+  shake: 0.2,                 
   typos: true,
   colors: { accent: "#ff9f5a", cursor: "#ffb36b", keys: "110,90,255", glow: "255,150,70" },
-  // the part of the song to show: 2:48 -> 3:23, fading in and out
+  
   window: { from: 168, to: 203, fadeIn: 2.5, fadeOut: 2 },
   start: 168,
-  watermark: [["kw", "class"], ["pu", " "], ["obj", "Servius"], ["pu", " { } "], ["cm", "// Servius.java"]],   // last line typed after the lyrics; [] or "" turns it off
-  offset: -0.7,               // seconds: negative = lyrics appear earlier, positive = later
-  // lyrics come from lyrics.lrc next to this page, or from lrclib.net (needs internet)
+  watermark: [["kw", "class"], ["pu", " "], ["obj", "Servius"], ["pu", " { } "], ["cm", "// Servius.java"]],  
+  offset: -0.7,              
   lrclib: { artist: "Adele", track: "Chasing Pavements" },
   kinds: {
     glow: { words: ["chasing", "pavements"], style: "glow", col: "255,170,90", flash: 0.12, amt: 0.05 },
     ache: { words: ["nowhere", "waste", "leave"], style: "hit", col: "255,70,50", bpm: 8, amt: 0.1, flash: 0.15, slice: false },
   },
-  ending: { script: [] },     // no ending scene, the fade-out closes it
+  ending: { script: [] },    
 };
 </script>
 <script src="adele.js"></script>
