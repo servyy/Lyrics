@@ -1,19 +1,10 @@
-/*
-  Lyric Code engine. index.html sets window.SONG (the config) and then loads this file.
-  Lyrics are read at runtime from:
-    1. lyrics.lrc next to index.html (needs a local server, see index.html), else
-    2. SONG.lrc (built-in demo lyrics, works even when opened by double click), else
-    3. lrclib.net synced lyrics for SONG.lrclib.artist + SONG.lrclib.track.
-  Drop an mp3 onto the page to sync to the real audio.
-*/
 (() => {
   const S = window.SONG || {};
   const $ = id => document.getElementById(id);
   const root = document.documentElement.style;
-  const say = t => { const m = $("msg"); if (m) m.innerHTML = t; };      // status text shown over the black screen
+  const say = t => { const m = $("msg"); if (m) m.innerHTML = t; };   
   say("loading lyrics…");
 
-  // ================= config + defaults =================
   const SHAKE = S.shake ?? 1;
   const TYPOS = S.typos ?? true;
   const COLORS = { accent: "#ff6450", cursor: "#ff4a35", keys: "110,90,255", glow: "255,80,60", ...(S.colors || {}) };
@@ -44,7 +35,6 @@
   root.setProperty("--glow", COLORS.glow);
   document.title = `${S.title || "Lyric Code"} · lyric code`;
 
-  // ================= page markup =================
   const escAttr = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   document.body.insertAdjacentHTML("afterbegin", `
     <div id="crt"><div id="world">
@@ -68,14 +58,12 @@
     <div id="flash"></div><div id="dim"></div><div id="moire"></div><div id="grain"></div><div id="vignette"></div>
     <div id="hint">// couldn't load the lyrics<br>// put a <b>lyrics.lrc</b> next to this page</div>`);
 
-  // ================= state =================
   let lines = [], first = 0, last = 0, lyricFirst = 0;
   let audio = null, audioEndedAt = null, analyser = null, freq = null;
   let clockStart = null, paused = false, pausedAt = 0, started = false;
   let rendered = [], fired = new Set(), lastKey = "", lastT = -1;
-  let winFade = S.window ? 0 : 1;          // fade in/out of the whole picture + volume (SONG.window)
+  let winFade = S.window ? 0 : 1;         
 
-  // ================= helpers =================
   const hash = (a, b) => { let h = (Math.floor(a * 1000) * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const noise = (t, s) => Math.sin(t * 1.7 + s * 13.1) * .5 + Math.sin(t * 3.13 + s * 7.7) * .3 + Math.sin(t * 7.9 + s * 3.3) * .2;
   const words = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’'-]/g, "").replace(/[^a-z0-9\s]/g, " ").trim().split(/\s+/).filter(Boolean);
@@ -83,7 +71,7 @@
   const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
   const kindOf = s => { for (const w of words(s.replace(/_/g, " "))) if (KIND_OF[w]) return KIND_OF[w]; return null; };
 
-  // ================= lyrics -> code =================
+  
   function toCode(text, i, gap) {
     const T = [], p = (c, s) => T.push({ c, s });
     const w = words(text), n = w.length;
@@ -133,7 +121,6 @@
     return out;
   }
 
-  // keystroke script: uneven human timing, pauses, and (sometimes) a typo that gets backspaced
   const ROWS_Q = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
   const neighbor = (ch, r) => { for (const row of ROWS_Q) { const i = row.indexOf(ch); if (i >= 0) return row[Math.max(0, Math.min(row.length - 1, i + (r < .5 ? -1 : 1)))]; } return "x"; };
   function keySteps(i, L, gap, allowTypo) {
@@ -165,7 +152,6 @@
     return steps;
   }
 
-  // ================= loading =================
   function parseLRC(src) {
     const out = [];
     for (const raw of src.split(/\r?\n/)) {
@@ -212,7 +198,6 @@
   }
 
   async function fetchLyrics() {
-    // 1) lyrics.lrc next to the page (only works through a local server)
     try {
       const r = await fetch("lyrics.lrc", { cache: "no-store" });
       if (r.ok) { const t = await r.text(); if (parseLRC(t).some(l => words(l.text).length)) return t; }
@@ -244,7 +229,6 @@
     say("couldn't load the lyrics<br>check your internet, or put a lyrics.lrc next to this page (and use http://localhost:8000)");
   }
 
-  // drop the song's mp3 anywhere: syncs to the real audio + beat detection
   addEventListener("dragover", e => e.preventDefault());
   addEventListener("drop", e => {
     e.preventDefault();
@@ -266,7 +250,6 @@
     audio.play();
   });
 
-  // mp3 next to the page (SONG.audioFile): press ▶ start to play it
   if (S.audioFile) {
     $("go").style.display = "block";
     $("go").onclick = () => {
@@ -284,8 +267,7 @@
       audio.play().catch(() => { say("the browser blocked playback, press ▶ start again"); $("go").style.display = "block"; });
     };
   }
-
-  // ================= clock =================
+  
   const now = () => performance.now() / 1000;
   const startTime = () => typeof S.start === "number" ? S.start : first - 0.3;
   // ---- Spotify: the animation follows the real playback position of the embedded player ----
@@ -359,7 +341,6 @@
     if (e.code === "KeyF") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   });
 
-  // ================= camera fx =================
   let trauma = 0, punch = 0, flash = 0, focus = 0, panX = 0, panTarget = 0, kbGlow = 0, beatAvg = 0, beatCool = 0;
   let bpmBoost = 0, bpmBase = 72, beatPhase = 0, flatlined = false, kcIsBase = true;
   const cam = { ...SHOTS.wide }; let shot = SHOTS.wide;
@@ -398,7 +379,6 @@
     return { s: pool[Math.floor(hash(i, 6) * pool.length)], cut: false };
   }
 
-  // ================= keyboard =================
   const ROWS = [
     ["`", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", ["⌫", "w2"]],
     [["Tab", "w15"], "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "[", "]", ["\\", "w15"]],
@@ -425,7 +405,6 @@
     }
   }
 
-  // ================= autocomplete =================
   const ac = document.createElement("div"); ac.className = "ac";
   function showAC(lineEl, cursorEl, L, shown) {
     const tok = L.code.find(t => shown > t.start && shown <= t.start + t.s.length);
@@ -448,7 +427,6 @@
   }
   function hideAC() { if (ac.parentNode) ac.remove(); }
 
-  // ================= minimap =================
   const MINI = { obj: COLORS.accent, fn: "#d8d8dc", pu: "#4a4e56", str: "#cfc4a8", key: "#6f9cff", cm: "#56804a", kw: "#a77fd0" };
   function drawMini(idx) {
     let html = "";
@@ -459,11 +437,10 @@
     $("miniView").style.top = Math.max(0, idx - 5) * 7 + "px";
   }
 
-  // ================= ending =================
   let endE = null;
   const endShown = {};
   function renderEnding(t) {
-    if (!END.script.length) return;                  // no ending scene: the window fade closes the piece
+    if (!END.script.length) return;                 
     const e = t - (last + 1.6);
     const term = $("term");
     if (e < 0) {
@@ -512,8 +489,7 @@
     term.innerHTML = html;
     if (e > END.powerOffAt && !fired.has("off")) { fired.add("off"); $("crt").classList.add("off"); }
   }
-
-  // ================= dust + hearts (canvas in front of the lens) =================
+  
   const dc = $("dust"), dx = dc.getContext("2d");
   let DW = 0, DH = 0;
   const specks = Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), r: 2 + Math.random() * 9, a: .025 + Math.random() * .08, vx: (Math.random() - .5) * .008, vy: -.004 - Math.random() * .01 }));
@@ -552,7 +528,6 @@
     }
   }
 
-  // ================= main loop =================
   let curIdx = -2, lineH = 0, lastFrame = now(), heartTimer = 0;
   // rotating the phone / resizing: measure the line height again and redraw
   addEventListener("resize", () => { lineH = 0; curIdx = -2; rendered = rendered.map(() => ""); });
