@@ -187,16 +187,22 @@
   }
   function setLyrics(src) {
     let parsed = parseLRC(src);
-    if (S.window) parsed = parsed.filter(l => l.t >= S.window.from - 0.4 && l.t < S.window.to);   // only the chosen part of the song
+    if (S.window) parsed = parsed.filter(l => l.t >= S.window.from - 2 && l.t < S.window.to);   // only the chosen part of the song
     if (!parsed.length) { say("found the lyrics, but none fall inside the chosen time window<br>(check SONG.window in index.html)"); return; }
     lyricFirst = parsed[0].t;
     const intro = INTRO.map((x, k) => finishLine({ t: lyricFirst + x.at, text: "", intro: true, code: x.code.map(c => ({ ...c })) },
       k, (k + 1 < INTRO.length ? INTRO[k + 1].at : 0) - x.at, false));
+    // optional watermark: one last comment line typed after the final lyric (SONG.watermark)
+    const WM = S.watermark || "";
+    let wmT = null;
+    if (WM && WM.length) { const lastT0 = parsed[parsed.length - 1].t; wmT = S.window ? Math.max(lastT0 + 2.2, S.window.to - 3.4) : lastT0 + 4; }
     const lyr = parsed.map((l, i) => {
-      const gap = Math.max(0.8, (i + 1 < parsed.length ? parsed[i + 1].t : S.window ? S.window.to : l.t + 3) - l.t);
+      const gap = Math.max(0.8, (i + 1 < parsed.length ? parsed[i + 1].t : wmT !== null ? wmT : S.window ? S.window.to : l.t + 3) - l.t);
       const code = toCode(l.text, i, gap).map(tok => ({ ...tok, kind: tok.c !== "pu" ? kindOf(tok.s) : null }));
       return finishLine({ ...l, code, blank: !words(l.text).length }, i + 10, gap, true);
     });
+    if (wmT !== null) lyr.push(finishLine({ t: wmT, text: "", code: Array.isArray(WM) ? WM.map(([c, t]) => ({ c, s: t })) : [{ c: "cm", s: WM }], blank: false },
+      99, Math.max(1.4, (S.window ? S.window.to : wmT + 4) - wmT), false));
     lines = [...intro, ...lyr];
     first = lines[0].t; last = lines[lines.length - 1].t;
     $("lines").innerHTML = lines.map((_, i) => `<div class="line" id="L${i}"><span class="ln">${i + 1}</span><span class="code"></span></div>`).join("");
@@ -653,52 +659,3 @@
     const happyEnd = endE !== null && END.mood === "happy";
 
     bpmBoost *= Math.exp(-dt * (endE !== null ? 1.5 : 0.35));
-    const life = !sadEnd ? 1 : Math.max(0, 1 - Math.max(0, endE - 2.4) / (END.heartStops - 2.4));
-    flatlined = life <= 0;
-    const bpm = flatlined ? 0 : (bpmBase + bpmBoost + (happyEnd ? 6 : 0)) * (0.35 + 0.65 * life);
-    $("bpm").textContent = Math.round(bpm);
-    $("hb").classList.toggle("dead", flatlined);
-    if (started && !flatlined && !paused) { beatPhase += dt * bpm / 60; if (beatPhase >= 1) { beatPhase -= 1; lubDub(0.25 + 0.75 * life); } }
-
-    if (happyEnd && endE > 2.5 && endE < END.fadeAt + 1) { heartTimer -= dt; if (heartTimer <= 0) { heartTimer = .18; spawnHeart(false); } }
-
-    trauma = Math.max(0, trauma - dt * 1.5);
-    punch *= Math.exp(-dt * 7);
-    flash = Math.max(0, flash - dt * 3.2);
-    focus = Math.max(0, focus - dt * 9);
-    kbGlow = Math.max(0, kbGlow - dt * 2.5);
-    if (kbGlow < 0.05 && !kcIsBase) { root.setProperty("--kc", COLORS.keys); kcIsBase = true; }
-    panX += (panTarget - panX) * Math.min(1, dt * 7);
-    if (endE !== null) shot = sadEnd ? SHOTS.far : SHOTS.warm;
-    const k = 1 - Math.exp(-dt * (endE !== null ? 0.3 : 0.9));      // slow, smooth camera flips
-    for (const p in cam) cam[p] += (shot[p] - cam[p]) * k;
-    const mood = endE === null ? 0 : Math.min(1, endE / 9);
-    const fade = endE === null ? 0 : Math.min(1, Math.max(0, (endE - END.fadeAt) / 3));
-
-    const s = trauma * trauma, ST = T * 28;
-    const x = noise(T * 0.35, 4) * 7 + noise(ST, 1) * 30 * s;
-    const y = noise(T * 0.3, 5) * 6 + noise(ST, 2) * 22 * s;
-    const r = noise(T * 0.25, 6) * 0.5 + noise(ST, 3) * 2.2 * s;
-    const world = $("world");
-    world.style.transform = `translate(${x}px, ${y}px) rotate(${r}deg) scale(${1 + punch})`;
-    const ca = (s * 9).toFixed(1);
-    const moodF = !mood ? "" : sadEnd
-      ? ` grayscale(${(mood * .92).toFixed(2)}) brightness(${(1 - mood * .3).toFixed(2)})`
-      : ` sepia(${(mood * .22).toFixed(2)}) saturate(${(1 + mood * .3).toFixed(2)}) brightness(${(1 + mood * .08).toFixed(2)})`;
-    world.style.filter = (s > 0.01 ? `drop-shadow(${ca}px 0 0 rgba(255,0,50,.45)) drop-shadow(-${ca}px 0 0 rgba(0,220,255,.4)) blur(${(s * 1.6).toFixed(2)}px)` : "") + moodF || "none";
-    $("kbWrap").style.opacity = sadEnd ? 1 - Math.min(1, Math.max(0, (endE - 4) / 6)) * 0.9 : 1;
-    $("tilt").style.transform = `translate(${cam.x}vw, ${cam.y}vh) scale(${cam.z}) rotateX(${cam.rx}deg) rotateY(${cam.ry}deg) rotateZ(${cam.rz}deg)`;
-    $("glare").style.transform = `translateX(${noise(T * .2, 9) * 4 + cam.ry * .6}%)`;
-    $("editor").style.transform = `translateX(${panX}px)`;
-    $("editor").style.filter = focus > 0.05 ? `blur(${focus}px)` : "none";
-    $("flash").style.opacity = flash;
-    $("dim").style.opacity = Math.min(1, Math.min(0.92, 0.03 + Math.abs(noise(T * 9, 8)) * 0.02 + fade * 0.8) + (1 - winFade));
-    root.setProperty("--kbGlow", (0.16 + kbGlow * 0.3).toFixed(3));
-    drawDust(dt, T);
-
-    requestAnimationFrame(frame);
-  }
-
-  loadLyrics();
-  requestAnimationFrame(frame);
-})();
